@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="lo">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+<title>cts POS — ລະບົບຂາຍໜ້າຮ້ານ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Lao:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=Oswald:wght@500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#10161a;
+    --bg-soft:#151d22;
+    --surface:#1b2328;
+    --surface-2:#212a30;
+    --paper:#f6f1e4;
+    --ink:#22201a;
+    --ink-dim:#6f6a5c;
+    --text:#eef2f2;
+    --text-dim:#8ca0a8;
+    --line:rgba(255,255,255,.08);
+    --brass:#e8a33d;
+    --brass-ink:#2a1c05;
+    --teal:#33b9a6;
+    --red:#e8583f;
+    --radius:14px;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter','Noto Sans Lao',sans-serif;
+    -webkit-font-smoothing:antialiased;
+    min-height:100%;
+  }
+  ::selection{background:var(--brass);color:var(--brass-ink);}
+  button{font-family:inherit;}
+  input:focus-visible, button:focus-visible, [tabindex]:focus-visible{
+    outline:2px solid var(--brass);
+    outline-offset:2px;
+  }
+  .mono{font-family:'JetBrains Mono',monospace;}
+ 
+  /* ---------- shell ---------- */
+  #app{max-width:760px;margin:0 auto;padding:0 0 96px;min-height:100vh;}
+ 
+  .topbar{
+    position:sticky;top:0;z-index:20;
+    display:flex;align-items:center;justify-content:space-between;
+    gap:12px;
+    padding:14px 18px;
+    background:#10161a;
+    border-bottom:1px solid var(--line);
+  }
+  .brand{display:flex;align-items:baseline;gap:10px;}
+  .brand-mark{
+    font-family:'Oswald',sans-serif;font-weight:700;font-size:22px;letter-spacing:.5px;
+    background:var(--brass);color:var(--brass-ink);
+    padding:3px 10px 4px;border-radius:6px;
+    text-transform:uppercase;
+  }
+  .brand-sub{font-size:12.5px;color:var(--text-dim);font-family:'Noto Sans Lao',sans-serif;}
+ 
+  .tabs{display:flex;gap:6px;background:var(--surface);padding:4px;border-radius:11px;border:1px solid var(--line);}
+  .tab-btn{
+    border:none;background:transparent;color:var(--text-dim);
+    padding:9px 14px;border-radius:8px;font-size:14px;font-weight:600;
+    cursor:pointer;font-family:'Noto Sans Lao',sans-serif;
+    white-space:nowrap;
+  }
+  .tab-btn.active{background:var(--brass);color:var(--brass-ink);}
+  .tab-btn:not(.active):hover{color:var(--text);background:var(--surface-2);}
+ 
+  .view{display:none;padding:20px 18px 0;}
+  .view.active{display:block;}
+ 
+  /* ---------- scan input ---------- */
+  .scan-wrap{
+    position:relative;
+    display:flex;align-items:center;gap:8px;
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:6px 6px 6px 16px;
+    overflow:hidden;
+  }
+  .scan-wrap.focused{border-color:var(--brass);}
+  .scan-wrap.ok{border-color:var(--teal);}
+  .scan-wrap.miss{border-color:var(--red);}
+  .scan-icon{color:var(--text-dim);font-size:18px;flex:none;}
+  .scan-wrap input{
+    flex:1;min-width:0;border:none;background:transparent;color:var(--text);
+    font-family:'JetBrains Mono',monospace;font-size:16px;letter-spacing:.5px;
+    padding:12px 0;
+  }
+  .scan-wrap input::placeholder{color:var(--text-dim);font-family:'Noto Sans Lao',sans-serif;letter-spacing:0;}
+  .cam-btn{
+    flex:none;width:42px;height:42px;border-radius:9px;border:1px solid var(--line);
+    background:var(--surface-2);color:var(--text);font-size:18px;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .cam-btn:hover{background:#283238;}
+ 
+  .miss-msg{
+    margin-top:10px;padding:10px 14px;border-radius:10px;
+    background:rgba(232,88,63,.12);border:1px solid rgba(232,88,63,.35);
+    color:#ffb3a3;font-size:13.5px;display:flex;align-items:center;justify-content:space-between;gap:10px;
+    font-family:'Noto Sans Lao',sans-serif;
+  }
+  .miss-msg button{background:none;border:none;color:var(--brass);font-weight:700;cursor:pointer;font-size:13.5px;font-family:'Noto Sans Lao',sans-serif;}
+ 
+  /* ---------- receipt / cart ---------- */
+  .ticket{
+    margin-top:18px;
+    background:var(--paper);
+    color:var(--ink);
+    border-radius:10px 10px 0 0;
+  }
+  .ticket-head{
+    padding:14px 18px 8px;
+    display:flex;align-items:center;justify-content:space-between;
+    font-family:'Oswald',sans-serif;text-transform:uppercase;letter-spacing:.6px;
+    font-size:13px;color:var(--ink-dim);
+    border-bottom:1px dashed rgba(34,32,26,.25);
+  }
+  .cart-list{padding:4px 8px;}
+  .cart-empty{
+    padding:40px 20px 30px;text-align:center;color:var(--ink-dim);
+    font-family:'Noto Sans Lao',sans-serif;font-size:14px;
+  }
+  .cart-empty .big{font-size:32px;display:block;margin-bottom:8px;}
+  .cart-row{
+    display:flex;align-items:center;gap:10px;
+    padding:11px 10px;border-bottom:1px dashed rgba(34,32,26,.18);
+  }
+  .cart-row:last-child{border-bottom:none;}
+  .cart-idx{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--ink-dim);width:18px;flex:none;}
+  .cart-info{flex:1;min-width:0;}
+  .cart-name{font-family:'Noto Sans Lao',sans-serif;font-weight:600;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .cart-unit{font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--ink-dim);margin-top:2px;}
+  .qty-ctrl{display:flex;align-items:center;gap:6px;flex:none;}
+  .qty-btn{
+    width:26px;height:26px;border-radius:7px;border:1px solid rgba(34,32,26,.25);
+    background:rgba(34,32,26,.05);color:var(--ink);font-size:15px;line-height:1;
+    cursor:pointer;display:flex;align-items:center;justify-content:center;
+  }
+  .qty-val{font-family:'JetBrains Mono',monospace;font-size:14px;min-width:20px;text-align:center;}
+  .cart-line-total{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:14.5px;width:88px;text-align:right;flex:none;}
+  .cart-remove{flex:none;background:none;border:none;color:var(--red);font-size:16px;cursor:pointer;padding:4px 2px;}
+ 
+  .torn{
+    height:12px;
+    background-image:
+      linear-gradient(135deg, var(--bg) 8px, transparent 0),
+      linear-gradient(-135deg, var(--bg) 8px, transparent 0);
+    background-size:16px 16px;
+    background-position:left top;
+    background-repeat:repeat-x;
+    background-color:var(--paper);
+  }
+ 
+  /* ---------- bottom bar ---------- */
+  .bottom-bar{
+    position:fixed;left:0;right:0;bottom:0;z-index:20;
+    background:#10161a;
+    border-top:1px solid var(--line);
+    padding:12px 18px calc(12px + env(safe-area-inset-bottom));
+  }
+  .bottom-inner{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:10px;}
+  .bb-summary{display:flex;align-items:baseline;justify-content:space-between;gap:14px;}
+  .bb-count{font-family:'Noto Sans Lao',sans-serif;font-size:12.5px;color:var(--text-dim);flex:none;}
+  .bb-total{
+    font-family:'JetBrains Mono',monospace;font-weight:700;font-size:24px;
+    color:var(--brass);letter-spacing:.5px;
+  }
+  .bb-actions{display:flex;gap:10px;}
+  .bb-actions .btn{flex:1;}
+  .btn{
+    border:none;border-radius:10px;padding:12px 18px;font-weight:700;font-size:14px;
+    cursor:pointer;font-family:'Noto Sans Lao',sans-serif;
+  }
+  .btn-brass{background:var(--brass);color:var(--brass-ink);}
+  .btn-ghost{background:var(--surface-2);color:var(--text);border:1px solid var(--line);}
+  .btn-danger{background:rgba(232,88,63,.14);color:#ff9c86;border:1px solid rgba(232,88,63,.4);}
+  .btn:disabled{opacity:.4;cursor:not-allowed;}
+ 
+  /* ---------- manage view ---------- */
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;}
+  .card + .card{margin-top:16px;}
+  .card-title{font-family:'Oswald',sans-serif;text-transform:uppercase;letter-spacing:.5px;font-size:13px;color:var(--text-dim);margin:0 0 12px;}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .field{display:flex;flex-direction:column;gap:6px;}
+  .field.full{grid-column:1 / -1;}
+  .field label{font-size:12.5px;color:var(--text-dim);font-family:'Noto Sans Lao',sans-serif;}
+  .field .row{display:flex;gap:8px;}
+  input[type=text], input[type=number]{
+    background:var(--bg-soft);border:1px solid var(--line);color:var(--text);
+    border-radius:9px;padding:11px 12px;font-size:14.5px;width:100%;
+    font-family:'JetBrains Mono',monospace;
+  }
+  input#p-name{font-family:'Noto Sans Lao',sans-serif;}
+  .form-actions{display:flex;gap:10px;margin-top:14px;}
+ 
+  .search-row{display:flex;gap:8px;margin-bottom:12px;}
+  .search-row input{font-family:'Noto Sans Lao',sans-serif;}
+ 
+  .plist{display:flex;flex-direction:column;gap:8px;}
+  .prow{
+    display:flex;align-items:center;gap:12px;
+    background:var(--paper);color:var(--ink);border-radius:10px;padding:11px 12px;
+  }
+  .prow .pcode{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--ink-dim);background:rgba(34,32,26,.08);padding:3px 7px;border-radius:6px;flex:none;}
+  .prow .pname{flex:1;min-width:0;font-family:'Noto Sans Lao',sans-serif;font-weight:600;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .prow .pprice{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:14px;flex:none;}
+  .prow .picon{flex:none;background:none;border:none;font-size:16px;cursor:pointer;padding:4px;color:var(--ink-dim);}
+  .prow .picon.del:hover{color:var(--red);}
+  .empty-block{padding:34px 10px;text-align:center;color:var(--text-dim);font-family:'Noto Sans Lao',sans-serif;font-size:14px;}
+  .foot-note{margin-top:14px;text-align:center;font-size:11.5px;color:var(--text-dim);font-family:'Noto Sans Lao',sans-serif;opacity:.75;}
+ 
+  /* ---------- report / history ---------- */
+  .summary-big{font-size:30px;font-weight:700;color:var(--brass);}
+  .summary-sub{font-size:12.5px;color:var(--text-dim);font-family:'Noto Sans Lao',sans-serif;margin-top:4px;}
+  .hist-list{display:flex;flex-direction:column;gap:8px;}
+  .hist-row{background:var(--paper);color:var(--ink);border-radius:10px;padding:11px 12px;cursor:pointer;}
+  .hist-top{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+  .hist-time{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--ink-dim);flex:none;}
+  .hist-count{font-family:'Noto Sans Lao',sans-serif;font-size:12.5px;color:var(--ink-dim);flex:1;text-align:center;}
+  .hist-total{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:14.5px;flex:none;}
+  .hist-items{display:none;margin-top:9px;padding-top:9px;border-top:1px dashed rgba(34,32,26,.22);}
+  .hist-items.open{display:block;}
+  .hist-item-line{display:flex;justify-content:space-between;padding:2px 0;font-size:12.5px;}
+  .hist-item-line span:first-child{font-family:'Noto Sans Lao',sans-serif;}
+  .hist-item-line span:last-child{font-family:'JetBrains Mono',monospace;color:var(--ink-dim);}
+  .hist-void{background:none;border:none;color:var(--red);font-size:12px;margin-top:9px;cursor:pointer;font-family:'Noto Sans Lao',sans-serif;padding:0;}
+ 
+  /* ---------- toast ---------- */
+  #toast-wrap{position:fixed;top:16px;right:16px;z-index:60;display:flex;flex-direction:column;gap:8px;max-width:calc(100% - 32px);}
+  .toast{
+    background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--teal);
+    padding:11px 16px;border-radius:9px;font-size:13.5px;
+    font-family:'Noto Sans Lao',sans-serif;min-width:200px;
+  }
+  .toast.error{border-left-color:var(--red);}
+ 
+  /* ---------- modal ---------- */
+  .modal-overlay{
+    position:fixed;inset:0;background:rgba(8,11,13,.8);
+    display:none;align-items:center;justify-content:center;z-index:80;padding:20px;
+  }
+  .modal-overlay.show{display:flex;}
+  .modal{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;width:100%;max-width:400px;}
+  .modal p{font-family:'Noto Sans Lao',sans-serif;font-size:14.5px;margin:0 0 16px;}
+  .modal-actions{display:flex;gap:10px;justify-content:flex-end;}
+  #reader{width:100%;border-radius:10px;overflow:hidden;background:#000;min-height:220px;}
+  .cam-title{font-family:'Oswald',sans-serif;text-transform:uppercase;font-size:13px;color:var(--text-dim);margin:0 0 12px;letter-spacing:.5px;}
+  .cam-hint{font-family:'Noto Sans Lao',sans-serif;font-size:12.5px;color:var(--text-dim);margin-top:10px;text-align:center;}
+ 
+  @media(max-width:520px){
+    .form-grid{grid-template-columns:1fr;}
+    .brand-sub{display:none;}
+    .bb-total{font-size:20px;}
+    .cart-line-total{width:70px;}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="topbar">
+    <div class="brand">
+      <span class="brand-mark">Cts</span>
+      <span class="brand-sub">ນາງຂັນ</span>
+    </div>
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="sell">ຂາຍເຄື່ອງ</button>
+      <button class="tab-btn" data-tab="manage">ຈັດການສິນຄ້າ</button>
+      <button class="tab-btn" data-tab="report">ລາຍງານ</button>
+    </div>
+  </div>
+ 
+  <!-- SELL VIEW -->
+  <div class="view active" id="view-sell">
+    <div class="scan-wrap" id="sell-scan-wrap">
+      <span class="scan-icon">▤</span>
+      <input id="sell-barcode" type="text" inputmode="text" autocomplete="off"
+             placeholder="ສະແກນ ຫຼື ພິມເລກບາໂຄດ ແລ້ວກົດ Enter">
+      <button class="cam-btn" id="sell-cam-btn" title="ສະແກນດ້ວຍກ້ອງ">📷</button>
+    </div>
+    <div id="sell-miss"></div>
+ 
+    <div class="ticket">
+      <div class="ticket-head">
+        <span>ລາຍການຂາຍ</span>
+        <span id="ticket-time"></span>
+      </div>
+      <div class="cart-list" id="cart-list"></div>
+    </div>
+    <div class="torn"></div>
+  </div>
+ 
+  <!-- MANAGE VIEW -->
+  <div class="view" id="view-manage">
+    <div class="card">
+      <p class="card-title" id="form-title">ເພີ່ມ / ແກ້ໄຂສິນຄ້າ</p>
+      <div class="form-grid">
+        <div class="field full">
+          <label for="p-barcode">ເລກບາໂຄດ</label>
+          <div class="row">
+            <input id="p-barcode" type="text" autocomplete="off" placeholder="ສະແກນ ຫຼື ພິມເລກບາໂຄດ">
+            <button class="cam-btn" id="manage-cam-btn" title="ສະແກນດ້ວຍກ້ອງ">📷</button>
+          </div>
+        </div>
+        <div class="field full">
+          <label for="p-name">ຊື່ສິນຄ້າ</label>
+          <input id="p-name" type="text" autocomplete="off" placeholder="ຂໍມູນອື່ນ ເຊັ່ນ: ນ້ຳດື່ມ 600ml">
+        </div>
+        <div class="field full">
+          <label for="p-price">ລາຄາ (ກີບ)</label>
+          <input id="p-price" type="number" min="0" step="500" placeholder="0">
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-brass" id="save-btn">ບັນທຶກ</button>
+        <button class="btn btn-ghost" id="cancel-edit-btn" style="display:none;">ຍົກເລີກແກ້ໄຂ</button>
+      </div>
+    </div>
+ 
+    <div class="card">
+      <p class="card-title">ສິນຄ້າທັງໝົດ (<span id="p-count">0</span>)</p>
+      <div class="search-row">
+        <input id="p-search" type="text" placeholder="ຄົ້ນຫາຊື່ ຫຼື ເລກບາໂຄດ...">
+      </div>
+      <div class="plist" id="plist"></div>
+    </div>
+    <p class="foot-note">ຂໍ້ມູນສິນຄ້າຖືກບັນທຶກໄວ້ໃນເບົາເຊີ້ຂອງທ່ານ</p>
+  </div>
+ 
+  <!-- REPORT VIEW -->
+  <div class="view" id="view-report">
+    <div class="card">
+      <p class="card-title">ຍອດຂາຍມື້ນີ້</p>
+      <div class="summary-big mono" id="today-total">0 ₭</div>
+      <div class="summary-sub" id="today-count">0 ລາຍການຂາຍ</div>
+    </div>
+    <div class="card">
+      <p class="card-title">ປະຫວັດການຂາຍ (ກົດເບິ່ງລາຍລະອຽດ)</p>
+      <div class="hist-list" id="hist-list"></div>
+    </div>
+    <div style="display:flex;justify-content:center;margin-top:14px;">
+      <button class="btn btn-ghost" id="clear-history-btn">ລຶບປະຫວັດທັງໝົດ</button>
+    </div>
+    <p class="foot-note">ທຸກການຂາຍທີ່ຢືນຢັນແລ້ວຈະຖືກບັນທຶກໄວ້ໃນເບົາເຊີ້</p>
+  </div>
+ 
+</div>
+ 
+<!-- bottom bar -->
+<div class="bottom-bar" id="bottom-bar" style="display:none;">
+  <div class="bottom-inner">
+    <div class="bb-summary">
+      <span class="bb-count" id="bb-count">ລວມ 0 ລາຍການ</span>
+      <span class="bb-total mono" id="bb-total">0 ₭</span>
+    </div>
+    <div class="bb-actions">
+      <button class="btn btn-ghost" id="void-cart-btn">ຍົກເລີກ</button>
+      <button class="btn btn-brass" id="checkout-btn">✓ ຢືນຢັນການຂາຍ</button>
+    </div>
+  </div>
+</div>
+ 
+<div id="toast-wrap"></div>
+ 
+<!-- confirm modal -->
+<div class="modal-overlay" id="confirm-overlay">
+  <div class="modal">
+    <p id="confirm-text">ຢືນຢັນ?</p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="confirm-no">ຍົກເລີກ</button>
+      <button class="btn btn-danger" id="confirm-yes">ຢືນຢັນ</button>
+    </div>
+  </div>
+</div>
+ 
+<!-- camera modal -->
+<div class="modal-overlay" id="cam-overlay">
+  <div class="modal">
+    <p class="cam-title">ສະແກນບາໂຄດດ້ວຍກ້ອງ</p>
+    <div id="reader"></div>
+    <p class="cam-hint" id="cam-hint">ຫັນກ້ອງໃສ່ບາໂຄດໃຫ້ຢູ່ໃນກອບ</p>
+    <div class="modal-actions" style="margin-top:12px;">
+      <button class="btn btn-ghost" id="cam-close">ປິດ</button>
+    </div>
+  </div>
+</div>
+ 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<script>
+(function(){
+  "use strict";
+ 
+  var state = {
+    products: {},        
+    cart: [],            
+    salesHistory: [],    
+    editingBarcode: null,
+    camTarget: null,      
+    html5Qr: null
+  };
+ 
+  /* ---------------- Fast Async Storage ---------------- */
+  function storageSet(key, value){
+    setTimeout(function(){
+      try { localStorage.setItem(key, JSON.stringify(value)); } catch(e){}
+    }, 0);
+  }
+
+  function storageGet(key, defaultValue){
+    try{
+      var val = localStorage.getItem(key);
+      return val ? JSON.parse(val) : defaultValue;
+    }catch(e){
+      return defaultValue;
+    }
+  }
+
+  function loadProducts(){ state.products = storageGet('cts_products', {}); }
+  function saveProducts(){ storageSet('cts_products', state.products); }
+  function loadSalesHistory(){ state.salesHistory = storageGet('cts_sales_history', []); }
+  function saveSalesHistory(){ storageSet('cts_sales_history', state.salesHistory); }
+  function loadCart(){ state.cart = storageGet('cts_cart_current', []); }
+  function saveCart(){ storageSet('cts_cart_current', state.cart); }
+ 
+  /* ---------------- Fast Helpers ---------------- */
+  var formatter = new Intl.NumberFormat('en-US');
+  function fmt(n){
+    return formatter.format(Math.round(Number(n) || 0)) + ' ₭';
+  }
+  
+  function esc(s){
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function toast(msg, isError){
+    var el = document.createElement('div');
+    el.className = 'toast' + (isError ? ' error' : '');
+    el.textContent = msg;
+    var wrap = document.getElementById('toast-wrap');
+    wrap.appendChild(el);
+    setTimeout(function(){ el.remove(); }, 2000);
+  }
+
+  var audioCtx = null;
+  function beep(ok){
+    try{
+      if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      var o = audioCtx.createOscillator();
+      var g = audioCtx.createGain();
+      o.type = 'sine';
+      o.frequency.value = ok ? 880 : 220;
+      g.gain.value = 0.05;
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start();
+      o.stop(audioCtx.currentTime + (ok ? 0.08 : 0.15));
+    }catch(e){}
+  }
+
+  function confirmDialog(text, onYes){
+    document.getElementById('confirm-text').textContent = text;
+    var overlay = document.getElementById('confirm-overlay');
+    overlay.classList.add('show');
+    var yes = document.getElementById('confirm-yes');
+    var no = document.getElementById('confirm-no');
+    
+    function cleanup(){
+      overlay.classList.remove('show');
+      yes.onclick = null;
+      no.onclick = null;
+    }
+    yes.onclick = function(){ cleanup(); onYes(); };
+    no.onclick = cleanup;
+  }
+ 
+  /* ---------------- Tabs ---------------- */
+  var tabBtns = document.querySelectorAll('.tab-btn');
+  var views = {
+    sell: document.getElementById('view-sell'),
+    manage: document.getElementById('view-manage'),
+    report: document.getElementById('view-report')
+  };
+  var bottomBar = document.getElementById('bottom-bar');
+
+  function switchTab(name){
+    for(var i=0; i<tabBtns.length; i++){
+      tabBtns[i].classList.toggle('active', tabBtns[i].dataset.tab === name);
+    }
+    Object.keys(views).forEach(function(k){ views[k].classList.toggle('active', k === name); });
+    bottomBar.style.display = (name === 'sell') ? 'block' : 'none';
+    if(name === 'sell'){ sellInput.focus(); }
+    if(name === 'manage'){ renderPlist(); }
+    if(name === 'report'){ renderHistory(); }
+  }
+
+  for(var i=0; i<tabBtns.length; i++){
+    tabBtns[i].addEventListener('click', function(){ switchTab(this.dataset.tab); });
+  }
+ 
+  /* ---------------- Sell View ---------------- */
+  var sellInput = document.getElementById('sell-barcode');
+  var sellWrap = document.getElementById('sell-scan-wrap');
+  var sellMiss = document.getElementById('sell-miss');
+  var cartListEl = document.getElementById('cart-list');
+  var bbCount = document.getElementById('bb-count');
+  var bbTotal = document.getElementById('bb-total');
+  var ticketTime = document.getElementById('ticket-time');
+ 
+  function updateClock(){
+    var d = new Date();
+    ticketTime.textContent = String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+  }
+  updateClock();
+  setInterval(updateClock, 30000);
+ 
+  sellInput.addEventListener('focus', function(){ sellWrap.classList.add('focused'); });
+  sellInput.addEventListener('blur', function(){ sellWrap.classList.remove('focused'); });
+ 
+  // Instant Scan Handling - No delay!
+  sellInput.addEventListener('keydown', function(e){
+    if(e.key === 'Enter'){
+      e.preventDefault();
+      var val = sellInput.value.trim();
+      if(val) handleScan(val);
+    }
+  });
+
+  function flashWrap(cls){
+    sellWrap.className = 'scan-wrap focused ' + cls;
+    setTimeout(function(){ sellWrap.className = 'scan-wrap focused'; }, 400);
+  }
+ 
+  function handleScan(barcode){
+    var product = state.products[barcode];
+    sellInput.value = '';
+    if(product){
+      addToCart(barcode, product);
+      flashWrap('ok');
+      beep(true);
+      sellMiss.textContent = '';
+    } else {
+      flashWrap('miss');
+      beep(false);
+      showMiss(barcode);
+    }
+  }
+ 
+  function showMiss(barcode){
+    sellMiss.innerHTML =
+      '<div class="miss-msg">' +
+        '<span>ບໍ່ພົບສິນຄ້າສຳລັບເລກ <b class="mono">' + esc(barcode) + '</b></span>' +
+        '<button id="quick-add-link">+ ເພີ່ມສິນຄ້າໃໝ່</button>' +
+      '</div>';
+    document.getElementById('quick-add-link').onclick = function(){
+      sellMiss.textContent = '';
+      switchTab('manage');
+      startEdit(null, barcode);
+    };
+  }
+ 
+  function addToCart(barcode, product){
+    var row = state.cart.find(function(r){ return r.barcode === barcode; });
+    if(row){ row.qty += 1; }
+    else{ state.cart.push({ barcode: barcode, name: product.name, price: product.price, qty: 1 }); }
+    saveCart();
+    renderCart();
+  }
+
+  function changeQty(barcode, delta){
+    var row = state.cart.find(function(r){ return r.barcode === barcode; });
+    if(!row) return;
+    row.qty += delta;
+    if(row.qty <= 0){ state.cart = state.cart.filter(function(r){ return r.barcode !== barcode; }); }
+    saveCart();
+    renderCart();
+  }
+
+  function removeFromCart(barcode){
+    state.cart = state.cart.filter(function(r){ return r.barcode !== barcode; });
+    saveCart();
+    renderCart();
+  }
+ 
+  function renderCart(){
+    if(state.cart.length === 0){
+      cartListEl.innerHTML = '<div class="cart-empty"><span class="big">▤</span>ຍັງບໍ່ມີສິນຄ້າ — ສະແກນບາໂຄດເພື່ອເລີ່ມຂາຍ</div>';
+      bbCount.textContent = 'ລວມ 0 ລາຍການ';
+      bbTotal.textContent = '0 ₭';
+      return;
+    }
+
+    var html = '';
+    var totalQty = 0;
+    var totalPrice = 0;
+
+    for(var i=0; i<state.cart.length; i++){
+      var r = state.cart[i];
+      var lineTotal = r.price * r.qty;
+      totalQty += r.qty;
+      totalPrice += lineTotal;
+
+      html += '<div class="cart-row" data-barcode="' + esc(r.barcode) + '">' +
+        '<span class="cart-idx mono">' + (i+1) + '</span>' +
+        '<div class="cart-info">' +
+          '<div class="cart-name">' + esc(r.name) + '</div>' +
+          '<div class="cart-unit">' + fmt(r.price) + ' / ອັນ · ' + esc(r.barcode) + '</div>' +
+        '</div>' +
+        '<div class="qty-ctrl">' +
+          '<button class="qty-btn" data-act="minus">−</button>' +
+          '<span class="qty-val mono">' + r.qty + '</span>' +
+          '<button class="qty-btn" data-act="plus">+</button>' +
+        '</div>' +
+        '<span class="cart-line-total mono">' + fmt(lineTotal) + '</span>' +
+        '<button class="cart-remove" data-act="remove">✕</button>' +
+      '</div>';
+    }
+
+    cartListEl.innerHTML = html;
+    bbCount.textContent = 'ລວມ ' + totalQty + ' ລາຍການ';
+    bbTotal.textContent = fmt(totalPrice);
+  }
+ 
+  cartListEl.addEventListener('click', function(e){
+    var btn = e.target.closest('button');
+    if(!btn) return;
+    var row = e.target.closest('.cart-row');
+    if(!row) return;
+    var barcode = row.dataset.barcode;
+    var act = btn.dataset.act;
+    if(act === 'plus') changeQty(barcode, 1);
+    else if(act === 'minus') changeQty(barcode, -1);
+    else if(act === 'remove') removeFromCart(barcode);
+  });
+ 
+  document.getElementById('void-cart-btn').onclick = function(){
+    if(state.cart.length === 0) return;
+    confirmDialog('ຍົກເລີກລາຍການທັງໝົດ?', function(){
+      state.cart = [];
+      saveCart();
+      renderCart();
+      toast('ຍົກເລີກລາຍການແລ້ວ');
+    });
+  };
+ 
+  function checkout(){
+    if(state.cart.length === 0) return;
+    var totalQty = 0;
+    var totalPrice = 0;
+    for(var i=0; i<state.cart.length; i++){
+      totalQty += state.cart[i].qty;
+      totalPrice += state.cart[i].price * state.cart[i].qty;
+    }
+
+    var record = {
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+      time: new Date().toISOString(),
+      items: state.cart.slice(),
+      qty: totalQty,
+      total: totalPrice
+    };
+
+    state.salesHistory.unshift(record);
+    saveSalesHistory();
+    state.cart = [];
+    saveCart();
+    renderCart();
+    toast('ບັນທຶກການຂາຍສຳເລັດ ✓ ' + fmt(totalPrice));
+  }
+  document.getElementById('checkout-btn').onclick = checkout;
+ 
+  /* ---------------- Manage View ---------------- */
+  var pBarcode = document.getElementById('p-barcode');
+  var pName = document.getElementById('p-name');
+  var pPrice = document.getElementById('p-price');
+  var saveBtn = document.getElementById('save-btn');
+  var cancelEditBtn = document.getElementById('cancel-edit-btn');
+  var formTitle = document.getElementById('form-title');
+  var pSearch = document.getElementById('p-search');
+  var plistEl = document.getElementById('plist');
+  var pCountEl = document.getElementById('p-count');
+ 
+  function startEdit(barcode, prefillBarcode){
+    if(barcode){
+      var p = state.products[barcode];
+      state.editingBarcode = barcode;
+      pBarcode.value = barcode;
+      pName.value = p.name;
+      pPrice.value = p.price;
+      formTitle.textContent = 'ແກ້ໄຂສິນຄ້າ';
+      cancelEditBtn.style.display = 'inline-block';
+    } else {
+      state.editingBarcode = null;
+      pBarcode.value = prefillBarcode || '';
+      pName.value = '';
+      pPrice.value = '';
+      formTitle.textContent = 'ເພີ່ມ / ແກ້ໄຂສິນຄ້າ';
+      cancelEditBtn.style.display = 'none';
+    }
+    pName.focus();
+  }
+ 
+  cancelEditBtn.onclick = function(){ startEdit(null); };
+ 
+  saveBtn.onclick = function(){
+    var barcode = pBarcode.value.trim();
+    var name = pName.value.trim();
+    var price = parseFloat(pPrice.value);
+ 
+    if(!barcode){ toast('ກະລຸນາປ້ອນເລກບາໂຄດ', true); pBarcode.focus(); return; }
+    if(!name){ toast('ກະລຸນາປ້ອນຊື່ສິນຄ້າ', true); pName.focus(); return; }
+    if(isNaN(price) || price < 0){ toast('ກະລຸນາປ້ອນລາຄາໃຫ້ຖືກຕ້ອງ', true); pPrice.focus(); return; }
+
+    state.products[barcode] = { name: name, price: price };
+    saveProducts();
+    renderPlist();
+    startEdit(null);
+    toast('ບັນທຶກສິນຄ້າเรียบร້ອຍ');
+  };
+
+  function renderPlist(){
+    var keys = Object.keys(state.products);
+    pCountEl.textContent = keys.length;
+    var query = pSearch.value.trim().toLowerCase();
+
+    var html = '';
+    for(var i=0; i<keys.length; i++){
+      var k = keys[i];
+      var p = state.products[k];
+      if(query && !k.toLowerCase().includes(query) && !p.name.toLowerCase().includes(query)) continue;
+
+      html += '<div class="prow">' +
+        '<span class="pcode">' + esc(k) + '</span>' +
+        '<span class="pname">' + esc(p.name) + '</span>' +
+        '<span class="pprice">' + fmt(p.price) + '</span>' +
+        '<button class="picon" data-act="edit" data-barcode="' + esc(k) + '">✏️</button>' +
+        '<button class="picon del" data-act="del" data-barcode="' + esc(k) + '">🗑️</button>' +
+      '</div>';
+    }
+
+    plistEl.innerHTML = html || '<div class="empty-block">ບໍ່ພົບສິນຄ້າ</div>';
+  }
+
+  pSearch.addEventListener('input', renderPlist);
+
+  plistEl.addEventListener('click', function(e){
+    var btn = e.target.closest('button');
+    if(!btn) return;
+    var barcode = btn.dataset.barcode;
+    var act = btn.dataset.act;
+    if(act === 'edit'){
+      startEdit(barcode);
+    } else if(act === 'del'){
+      confirmDialog('ຕ້ອງການລຶບສິນຄ້ານີ້ບໍ?', function(){
+        delete state.products[barcode];
+        saveProducts();
+        renderPlist();
+        toast('ລຶບສິນຄ້າແລ້ວ');
+      });
+    }
+  });
+
+  /* ---------------- Report View ---------------- */
+  var todayTotalEl = document.getElementById('today-total');
+  var todayCountEl = document.getElementById('today-count');
+  var histListEl = document.getElementById('hist-list');
+
+  function renderHistory(){
+    var todayStr = new Date().toDateString();
+    var todaySum = 0;
+    var todaySalesCount = 0;
+    var html = '';
+
+    for(var i=0; i<state.salesHistory.length; i++){
+      var s = state.salesHistory[i];
+      var d = new Date(s.time);
+      
+      if(d.toDateString() === todayStr){
+        todaySum += s.total;
+        todaySalesCount++;
+      }
+
+      var timeStr = d.toLocaleDateString('lo-LA') + ' ' + String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+      var itemsHtml = '';
+      for(var j=0; j<s.items.length; j++){
+        var it = s.items[j];
+        itemsHtml += '<div class="hist-item-line"><span>' + esc(it.name) + ' x' + it.qty + '</span><span>' + fmt(it.price * it.qty) + '</span></div>';
+      }
+
+      html += '<div class="hist-row" data-id="' + esc(s.id) + '">' +
+        '<div class="hist-top">' +
+          '<span class="hist-time">' + timeStr + '</span>' +
+          '<span class="hist-count">' + s.qty + ' ອັນ</span>' +
+          '<span class="hist-total">' + fmt(s.total) + '</span>' +
+        '</div>' +
+        '<div class="hist-items" id="items-' + esc(s.id) + '">' +
+          itemsHtml +
+          '<button class="hist-void" data-act="void-sale" data-id="' + esc(s.id) + '">ຍົກເລີກບິນນີ້</button>' +
+        '</div>' +
+      '</div>';
+    }
+
+    todayTotalEl.textContent = fmt(todaySum);
+    todayCountEl.textContent = todaySalesCount + ' ລາຍການຂາຍ';
+    histListEl.innerHTML = html || '<div class="empty-block">ຍັງບໍ່ມີປະຫວັດການຂາຍ</div>';
+  }
+
+  histListEl.addEventListener('click', function(e){
+    var voidBtn = e.target.closest('[data-act="void-sale"]');
+    if(voidBtn){
+      e.stopPropagation();
+      var id = voidBtn.dataset.id;
+      confirmDialog('ຕ້ອງການລຶບ/ຍົກເລີກບິນນີ້ບໍ?', function(){
+        state.salesHistory = state.salesHistory.filter(function(s){ return s.id !== id; });
+        saveSalesHistory();
+        renderHistory();
+        toast('ລຶບຂໍ້ມູນບິນແລ້ວ');
+      });
+      return;
+    }
+    var row = e.target.closest('.hist-row');
+    if(row){
+      var itemsEl = row.querySelector('.hist-items');
+      if(itemsEl) itemsEl.classList.toggle('open');
+    }
+  });
+
+  document.getElementById('clear-history-btn').onclick = function(){
+    if(state.salesHistory.length === 0) return;
+    confirmDialog('ຕ້ອງການລຶບປະຫວັດການຂາຍທັງໝົດບໍ?', function(){
+      state.salesHistory = [];
+      saveSalesHistory();
+      renderHistory();
+      toast('ລຶບປະຫວັດທັງໝົດແລ້ວ');
+    });
+  };
+
+  /* ---------------- Camera Scanner ---------------- */
+  var camOverlay = document.getElementById('cam-overlay');
+
+  function startCamera(target){
+    state.camTarget = target;
+    camOverlay.classList.add('show');
+    if(!state.html5Qr){ state.html5Qr = new Html5Qrcode("reader"); }
+    state.html5Qr.start(
+      { facingMode: "environment" },
+      { fps: 15, qrbox: { width: 250, height: 150 } },
+      function(decodedText){
+        stopCamera();
+        if(state.camTarget === 'sell'){
+          sellInput.value = decodedText;
+          handleScan(decodedText);
+        } else if(state.camTarget === 'manage'){
+          pBarcode.value = decodedText;
+          pName.focus();
+        }
+      },
+      function(){}
+    ).catch(function(){
+      toast('ບໍ່ສາມາດເປີດກ້ອງໄດ້', true);
+      stopCamera();
+    });
+  }
+
+  function stopCamera(){
+    if(state.html5Qr && state.html5Qr.isScanning){
+      state.html5Qr.stop().then(function(){ camOverlay.classList.remove('show'); }).catch(function(){ camOverlay.classList.remove('show'); });
+    } else {
+      camOverlay.classList.remove('show');
+    }
+  }
+
+  document.getElementById('sell-cam-btn').onclick = function(){ startCamera('sell'); };
+  document.getElementById('manage-cam-btn').onclick = function(){ startCamera('manage'); };
+  document.getElementById('cam-close').onclick = stopCamera;
+
+  /* ---------------- Init ---------------- */
+  loadProducts();
+  loadSalesHistory();
+  loadCart();
+  renderCart();
+  switchTab('sell');
+
+})();
+</script>
+</body>
+</html>
